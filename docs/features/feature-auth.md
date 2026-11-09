@@ -7,7 +7,7 @@
 | `app/routers/auth.py` | `register`(含建立 household)、`login`、`forgot-password`、`reset-password` |
 | `app/security.py` | bcrypt hash、JWT 簽發/驗證、reset token |
 | `app/deps.py` | `get_current_user`、`require_admin` |
-| `app/config.py` | `access_token_expire_minutes = 43200`(30 天) |
+| `app/config.py` | `access_token_expire_minutes = 43200`(30 天);**`.env` 的 `ACCESS_TOKEN_EXPIRE_MINUTES` 會覆蓋此預設**,server 上需維持 43200 |
 | `app/email.py` | 忘記密碼信件(Postfix relay,**目前入口暫停**,見 `ops/ops-server-requirements.md`) |
 
 ## 二、設計重點
@@ -30,3 +30,4 @@
 | 日期 | 內容 | 詳情 |
 |---|---|---|
 | 2026-07-07 | 登入效期由 1 天延長為 30 天 | `changelog-details/20260707-session-member-delete.md` |
+| 2026-11-09 | 修正重建後 `.env` 把效期蓋回 1 天 | `changelog-details/20261109-session-expire-env-override.md` |
