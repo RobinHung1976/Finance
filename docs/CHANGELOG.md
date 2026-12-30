@@ -4,6 +4,7 @@
 
 ## 2026-12
 
+- 12-30 fix: 統計/交易/帳戶/分類/品項頁重新整理出現 JSON —— 前端路由與 API 前綴同名,Nginx 改依 `Accept` 區分 → [詳情](changelog-details/20261230-nginx-spa-refresh-404.md)
 - 12-30 fix: 支出分類統計點圖例隱藏分類後,總計與 tooltip 百分比改為只計算顯示中的分類 → [詳情](changelog-details/20261230-category-legend-total.md)
 
 ## 2026-11

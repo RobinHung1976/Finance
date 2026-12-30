@@ -61,6 +61,12 @@ server {
     index index.html;
 
     location ~ ^/(auth|households|accounts|categories|transactions|stats|tags)(/|$) {
+        # 前端路由與 API 前綴同名:瀏覽器開頁面(Accept 含 text/html)回 SPA,axios 呼叫才轉後端
+        if ($http_accept ~* "text/html") {
+            rewrite ^ /index.html last;
+        }
+        add_header Vary Accept always;
+
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -70,6 +76,12 @@ server {
 
     location = /health {
         proxy_pass http://127.0.0.1:8000;
+    }
+
+    # 同一網址可能回 HTML 或 JSON,HTML 不可快取,否則 API 會讀到快取的 HTML
+    location = /index.html {
+        add_header Cache-Control "no-store";
+        add_header Vary Accept;
     }
 
     location / {
@@ -92,6 +104,8 @@ sudo ufw allow 17756/tcp comment 'ledger public via fortigate'
 **好處**:前端呼叫 API 改用相對路徑(`VITE_API_BASE_URL=` 空字串),同源請求,不需要 CORS 設定。
 
 > ⚠️ **白名單路徑務必同步新增 router 前綴**:`tags` 路徑曾一度遺漏於白名單之外,導致該路徑被 SPA catch-all(`try_files ... /index.html`)接住,回傳 HTML 而非 JSON,前端誤把 HTML 字串當陣列逐字元渲染(見 `changelog-details/20260707-tag-feature-launch.md`)。新增 router 時記得同步檢查此規則。
+
+> ⚠️ **前端路由與 API 前綴同名**(`/stats`、`/transactions`、`/accounts`、`/categories`、`/tags`):靠 `Accept` 是否含 `text/html` 區分開頁面與呼叫 API,見 `changelog-details/20261230-nginx-spa-refresh-404.md`。因此用瀏覽器直接開 API 網址會得到前端頁面,測試 API 請用 `curl`。
 
 ## 四、已知限制 / 風險
 
