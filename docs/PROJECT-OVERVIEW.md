@@ -119,6 +119,7 @@
 | `20261106-add-keys-tags-page.md` |
 | `20261106-picker-selection-consistency.md` |
 | `20261109-session-expire-env-override.md` |
+| `20261230-category-legend-total.md` |
 
 ### Archive(已整併原始檔,保留回溯)
 

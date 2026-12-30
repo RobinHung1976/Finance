@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import Chart from 'chart.js/auto'
 import { fetchCategoryBreakdown } from '@/api/ledgerApi'
 import type { CategoryBreakdownOut, EntryType } from '@/types/ledger'
@@ -14,6 +14,14 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const data = ref<CategoryBreakdownOut | null>(null)
 const errorMsg = ref('')
 let chartInstance: Chart | null = null
+
+// 點圖例隱藏的項目(index);總計與百分比只計算仍顯示的項目
+const hiddenIndexes = ref<Set<number>>(new Set())
+const visibleTotal = computed(() => {
+  if (!data.value) return 0
+  if (hiddenIndexes.value.size === 0) return data.value.total
+  return data.value.items.reduce((sum, item, idx) => (hiddenIndexes.value.has(idx) ? sum : sum + Number(item.amount)), 0)
+})
 
 // 「本分類直接交易(未再細分)」固定用中性灰,跟一般子分類的彩色區隔開來
 const SELF_COLOR = CHART_COLORS.neutral
@@ -31,6 +39,7 @@ async function loadAndRender() {
   try {
     // rollup 固定 true:UI 不再提供切換,子分類一律捲到頂層
     data.value = await fetchCategoryBreakdown(props.type, props.startDate, props.endDate, currentParentId())
+    hiddenIndexes.value = new Set() // 圖表會重建並全部顯示,隱藏狀態一併重置
     await nextTick()
     requestAnimationFrame(renderChart) // 等瀏覽器完成 layout,避免 canvas 量到 0x0
   } catch {
@@ -49,6 +58,22 @@ function drillInto(index: number) {
 function goToLevel(index: number) {
   breadcrumb.value = index < 0 ? [] : breadcrumb.value.slice(0, index + 1)
   loadAndRender()
+}
+
+function toggleItem(index: number) {
+  if (!chartInstance) return
+  chartInstance.toggleDataVisibility(index)
+  chartInstance.update()
+  const next = new Set(hiddenIndexes.value)
+  if (!next.delete(index)) next.add(index)
+  hiddenIndexes.value = next
+}
+
+function visiblePercentage(index: number): number {
+  const item = data.value?.items[index]
+  if (!item) return 0
+  if (hiddenIndexes.value.size === 0 || visibleTotal.value === 0) return item.percentage
+  return Math.round((Number(item.amount) / visibleTotal.value) * 1000) / 10
 }
 
 function renderChart() {
@@ -82,13 +107,18 @@ function renderChart() {
         target.style.cursor = hoveringDrillable ? 'pointer' : 'default'
       },
       plugins: {
-        legend: { position: 'bottom' },
+        legend: {
+          position: 'bottom',
+          onClick: (_evt, legendItem) => {
+            if (legendItem.index !== undefined) toggleItem(legendItem.index)
+          },
+        },
         tooltip: {
           callbacks: {
             label: (ctx) => {
               const item = items[ctx.dataIndex]
               const hint = item.has_children ? '(點擊查看子分類)' : ''
-              return `${item.category_name}: ${formatCurrency(item.amount)} (${item.percentage}%) ${hint}`
+              return `${item.category_name}: ${formatCurrency(item.amount)} (${visiblePercentage(ctx.dataIndex)}%) ${hint}`
             },
           },
         },
@@ -120,7 +150,10 @@ watch(() => [props.type, props.startDate, props.endDate], () => {
     <div v-if="errorMsg" class="error-banner">{{ errorMsg }}</div>
     <p v-else-if="data && data.items.length === 0" class="empty">此期間無資料</p>
     <div v-else class="chart-wrap"><canvas ref="canvasRef"></canvas></div>
-    <p v-if="data && data.items.length > 0" class="total">總計 <span class="amount expense">{{ formatCurrency(data.total) }}</span></p>
+    <p v-if="data && data.items.length > 0" class="total">
+      總計 <span class="amount expense">{{ formatCurrency(visibleTotal) }}</span>
+      <span v-if="hiddenIndexes.size > 0" class="hint">(已排除 {{ hiddenIndexes.size }} 項,全部 {{ formatCurrency(data.total) }})</span>
+    </p>
   </div>
 </template>
 

@@ -6,7 +6,7 @@
 |---|---|
 | A1 月收支趨勢 | `GET /stats/monthly-trend`;`start_date`/`end_date` 選填,預設今年 1/1 ~ 今天(**非** `months=12`,文件先前寫錯);DB 層 `date_trunc('month',...)` + `group by` 彙總,缺資料月份補 0 避免斷點;前端 `MonthlyTrendChart.vue`(Chart.js 折線圖) |
 | A2 結餘計算 | 內含在 A1 同一支 API 回應(`total_balance`),未另開 endpoint |
-| A3 分類統計 | Recursive CTE 撈樹 + 金額彙總(`category_id` 需顯式 `str()` 轉換);前端圓餅/甜甜圈圖,固定高度 `320px`(避免 flex 無界延伸)。下鑽某分類(`parent_id` 不為 `None`)時,若該分類本身有直接掛帳(未再歸類到任何子分類)的交易,額外補一項 `is_self=true` 的「`<分類名稱>(直接歸類,未再細分)`」項目(固定灰色 `#9CA3AF`、`has_children=false`),確保下鑽畫面加總 = 頂層總額,不會出現子分類加總對不起來的落差 |
+| A3 分類統計 | Recursive CTE 撈樹 + 金額彙總(`category_id` 需顯式 `str()` 轉換);前端圓餅/甜甜圈圖,固定高度 `320px`(避免 flex 無界延伸)。下鑽某分類(`parent_id` 不為 `None`)時,若該分類本身有直接掛帳(未再歸類到任何子分類)的交易,額外補一項 `is_self=true` 的「`<分類名稱>(直接歸類,未再細分)`」項目(固定灰色 `#9CA3AF`、`has_children=false`),確保下鑽畫面加總 = 頂層總額,不會出現子分類加總對不起來的落差。點圖例可暫時排除分類:「總計」與 tooltip 百分比只計算顯示中的項目,並註明「已排除 N 項,全部 $X」;切換層級/日期或重新載入後恢復全部顯示,不影響交易資料 |
 | 消費品項排行 | `GET /stats/tag-breakdown`;`start_date`/`end_date` 選填,預設今年 1/1 ~ 今天,與 A1/A3 行為一致(`update49.sh` 修正,原本必填、沒帶會 422);`Tag → TransactionTag → Transaction` join + `func.sum`/`func.count` 依金額排序,`limit` 預設 15、上限 50;前端 `TagBreakdownChart.vue`,長條圖(非圓餅圖,因消費品項多對多、加總可能超過支出總額),明確標註「總和不等於支出總額」 |
 | A10 自訂區間統計 | 三個統計子分頁(月收支趨勢/支出分類統計/消費品項排行)共用同一組 `DateRangePicker.vue`,兩個 `<input type="date">` 自由選任意起訖日(無固定選項限制),外加 本月/上月/近 3 個月/今年 快選按鈕(目前區間的按鈕呈按下狀態;日期一律以本地時區計算,見 `feature-ui-theme.md` 第四節);後端三支統計 API 皆支援任意 `start_date`/`end_date`。**原本誤列在「尚未開始」,實際上已經做完,純粹是文件沒同步** |
 | A9 最大單筆排行 | `GET /stats/top-transactions`;`start_date`/`end_date`/`type` 選填(預設今年區間+`expense`),`limit` 預設 5、上限 20;直接 join `Account`/`Category` 回傳名稱,不接進階篩選(帳戶/分類/消費品項篩選);前端 `TopTransactionsList.vue`,長條圖列表(排名/分類/帳戶/金額/日期),統計頁第四個子分頁 |
@@ -52,3 +52,4 @@
 | 2026-08-10 | A9 最大單筆排行上線,統計頁新增第四個子分頁 | `changelog-details/20260810-a9-top-transactions.md` |
 | 2026-11-06 | 統計頁改為 `/stats` 子路由、子分頁改 LED 按鍵、日期快選增加本月/上月/近 3 個月;修正「今天」UTC 偏移 | `changelog-details/20261106-ui-metal-theme-layout.md` |
 | 2026-11-06 | 圖表配色統一(`chartTheme.ts`),趨勢圖改統計卡片,排行改 LED 收支按鍵 | `changelog-details/20261106-e25-e3-theme-completion.md` |
+| 2026-12-30 | 分類圓餅點圖例隱藏分類後,總計與百分比跟著重算 | `changelog-details/20261230-category-legend-total.md` |

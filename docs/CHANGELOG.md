@@ -2,6 +2,10 @@
 
 只放「最近 2 個月」的一行式索引,詳細內容請點連結進 `changelog-details/`。超過 2 個月的索引會依半年封存進 `changelog-archive/`(規則見 `PROJECT-OVERVIEW.md` 開發慣例章節)。
 
+## 2026-12
+
+- 12-30 fix: 支出分類統計點圖例隱藏分類後,總計與 tooltip 百分比改為只計算顯示中的分類 → [詳情](changelog-details/20261230-category-legend-total.md)
+
 ## 2026-11
 
 - 11-09 fix: 每天都要重新登入 —— 重建 server 時 `.env` 寫死 `ACCESS_TOKEN_EXPIRE_MINUTES=1440`(1 天),覆蓋程式預設 30 天;改回 43200 並修正 `.env.example`、`rebuild-server.sh` → [詳情](changelog-details/20261109-session-expire-env-override.md)
